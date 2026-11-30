@@ -67,6 +67,15 @@
   #moreBtn{width:100%;background:none;border:1px solid var(--line);color:var(--sub);
     font-size:13px;font-weight:700;padding:11px;border-radius:12px;cursor:pointer;margin-top:6px}
   .empty{font-size:13px;color:var(--sub);text-align:center;padding:14px 0}
+  .m-table{width:100%;border-collapse:collapse;font-size:13px}
+  .m-table th{font-size:11.5px;color:var(--sub);font-weight:700;text-align:right;padding:2px 0 8px}
+  .m-table th:first-child{text-align:left}
+  .m-table td{padding:10px 0;border-top:1px solid var(--line);text-align:right;font-weight:700;white-space:nowrap}
+  .m-table td:first-child{text-align:left;font-weight:600;white-space:normal}
+  .m-table td.pos{color:var(--green)}
+  .m-table td.neg{color:var(--red)}
+  .m-table tr.sum td{color:var(--sub)}
+  .m-table tr.sum td:last-child{color:var(--text)}
   footer{font-size:11px;color:var(--sub);text-align:center;margin-top:20px;line-height:1.6}
 </style>
 </head>
@@ -92,6 +101,11 @@
 <section class="card">
   <div class="sec-title">이번 달 많이 쓴 곳 TOP 5</div>
   <div id="catList"><div class="empty">내역이 없어요</div></div>
+</section>
+
+<section class="card">
+  <div class="sec-title">월별 성과</div>
+  <div id="monthTable"><div class="empty">내역이 없어요</div></div>
 </section>
 
 <section class="card">
@@ -249,6 +263,37 @@ function render() {
     topHtml += barRow('<div class="rank"></div>', "기타 " + rest.length + "곳", restSum, true);
   }
   $("catList").innerHTML = topHtml || '<div class="empty">이번 달 내역이 없어요</div>';
+
+  /* 월별 성과 (2026년 11월부터, 최신순) */
+  const byMonth = {};
+  for (const r of allRows) {
+    const key = r.dt.getFullYear() + "-" + String(r.dt.getMonth() + 1).padStart(2, "0");
+    if (key < "2026-11") continue;
+    if (!byMonth[key]) byMonth[key] = 0;
+    if (r.status === "승인") byMonth[key] += r.amount;
+    else if (r.status === "취소") byMonth[key] -= r.amount;
+  }
+  const curKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  if (curKey >= "2026-11" && !(curKey in byMonth)) byMonth[curKey] = 0;
+  const mKeys = Object.keys(byMonth).sort().reverse();
+  let totBudget = 0, totUsed = 0;
+  const mRows = mKeys.map(key => {
+    const budget = BUDGET_OVERRIDES[key] ?? MONTHLY_BUDGET;
+    const used = byMonth[key];
+    const res = budget - used;
+    totBudget += budget; totUsed += used;
+    const [y, m] = key.split("-");
+    const label = +y + "년 " + +m + "월" + (key === curKey ? ' <span class="badge etc">진행 중</span>' : "");
+    return '<tr><td>' + label + '</td><td>' + won(budget) + '</td><td>' + won(used) + '</td>' +
+      '<td class="' + (res >= 0 ? "pos" : "neg") + '">' + (res >= 0 ? "+" : "−") + won(Math.abs(res)) + '</td></tr>';
+  }).join("");
+  const net = totBudget - totUsed;
+  $("monthTable").innerHTML = mRows
+    ? '<table class="m-table"><thead><tr><th>월</th><th>예산</th><th>지출</th><th>결과</th></tr></thead><tbody>' + mRows +
+      '<tr class="sum"><td>합계</td><td>' + won(totBudget) + '</td><td>' + won(totUsed) + '</td>' +
+      '<td class="' + (net >= 0 ? "pos" : "neg") + '">' + (net >= 0 ? "+" : "−") + won(Math.abs(net)) + '</td></tr>' +
+      '</tbody></table>'
+    : '<div class="empty">내역이 없어요</div>';
 
   /* 최근 내역 */
   const show = showAll ? allRows : allRows.slice(0, PAGE);
