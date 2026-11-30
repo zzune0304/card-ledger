@@ -276,21 +276,19 @@ function render() {
   const curKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
   if (curKey >= "2026-11" && !(curKey in byMonth)) byMonth[curKey] = 0;
   const mKeys = Object.keys(byMonth).sort().reverse();
-  let totBudget = 0, totUsed = 0;
+  let net = 0;
   const mRows = mKeys.map(key => {
     const budget = BUDGET_OVERRIDES[key] ?? MONTHLY_BUDGET;
-    const used = byMonth[key];
-    const res = budget - used;
-    totBudget += budget; totUsed += used;
+    const res = budget - byMonth[key];
+    net += res;
     const [y, m] = key.split("-");
-    const label = +y + "년 " + +m + "월" + (key === curKey ? ' <span class="badge etc">진행 중</span>' : "");
-    return '<tr><td>' + label + '</td><td>' + won(budget) + '</td><td>' + won(used) + '</td>' +
+    const label = String(+y).slice(2) + "년 " + +m + "월" + (key === curKey ? ' <span class="badge etc">진행 중</span>' : "");
+    return '<tr><td>' + label + '</td>' +
       '<td class="' + (res >= 0 ? "pos" : "neg") + '">' + (res >= 0 ? "+" : "−") + won(Math.abs(res)) + '</td></tr>';
   }).join("");
-  const net = totBudget - totUsed;
   $("monthTable").innerHTML = mRows
-    ? '<table class="m-table"><thead><tr><th>월</th><th>예산</th><th>지출</th><th>결과</th></tr></thead><tbody>' + mRows +
-      '<tr class="sum"><td>합계</td><td>' + won(totBudget) + '</td><td>' + won(totUsed) + '</td>' +
+    ? '<table class="m-table"><thead><tr><th>월</th><th>결과</th></tr></thead><tbody>' + mRows +
+      '<tr class="sum"><td>합계</td>' +
       '<td class="' + (net >= 0 ? "pos" : "neg") + '">' + (net >= 0 ? "+" : "−") + won(Math.abs(net)) + '</td></tr>' +
       '</tbody></table>'
     : '<div class="empty">내역이 없어요</div>';
