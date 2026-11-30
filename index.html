@@ -38,8 +38,6 @@
   .bar{height:10px;background:#0d1017;border-radius:99px;overflow:hidden;margin-top:7px}
   .bar-fill{height:100%;background:var(--green);border-radius:99px;transition:width .4s ease}
   .bar-fill.over{background:var(--red)}
-  .budget-remain{font-size:12.5px;font-weight:600;color:var(--sub);margin-top:7px}
-  .budget-remain b{color:var(--text)}
   .sec-title{font-size:14px;font-weight:800;margin-bottom:14px}
   .cat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}
   .cat-row:last-child{margin-bottom:0}
@@ -95,7 +93,6 @@
   <div class="hero-sub" id="heroSub"></div>
   <div class="budget-row"><span id="budgetLabel"></span><span id="budgetPct"></span></div>
   <div class="bar"><div class="bar-fill" id="budgetFill" style="width:0%"></div></div>
-  <div class="budget-remain" id="budgetRemain"></div>
 </section>
 
 <section class="card">
@@ -208,13 +205,13 @@ function render() {
   const thisMonth = allRows.filter(r => r.dt.getFullYear() * 100 + (r.dt.getMonth() + 1) === ym);
 
   /* 이번 달 합계: 승인 +, 취소 −, 기타 제외 */
-  let total = 0, okCnt = 0, cancelCnt = 0, cancelAmt = 0;
+  let total = 0, okCnt = 0, cancelCnt = 0;
   for (const r of thisMonth) {
     if (r.status === "승인") { total += r.amount; okCnt++; }
-    else if (r.status === "취소") { total -= r.amount; cancelCnt++; cancelAmt += r.amount; }
+    else if (r.status === "취소") { total -= r.amount; cancelCnt++; }
   }
   $("heroSub").innerHTML = "승인 <b>" + okCnt + "건</b>" +
-    (cancelCnt ? " · 취소 <b>" + cancelCnt + "건</b> (−" + won(cancelAmt) + ")" : "");
+    (cancelCnt ? " · 취소 <b>" + cancelCnt + "건</b>" : "");
 
   /* 예산 막대 */
   const bKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
@@ -236,8 +233,6 @@ function render() {
   $("heroAmount").className = "hero-amount" + (over ? " over" : "");
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   $("dday").textContent = "D-" + (lastDay - now.getDate() + 1);
-  $("budgetRemain").innerHTML = "총 지출 <b>" + won(total) + "</b>";
-  $("budgetRemain").className = "budget-remain" + (over ? " over" : "");
 
   /* 많이 쓴 곳 TOP 5 (이번 달, 가맹점별 승인−취소 합계, 내림차순) */
   const byMerchant = {};
