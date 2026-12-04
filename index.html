@@ -282,7 +282,7 @@ function render() {
       '<td class="' + (res >= 0 ? "pos" : "neg") + '">' + (res >= 0 ? "+" : "−") + won(Math.abs(res)) + '</td></tr>';
   }).join("");
   $("monthTable").innerHTML = mRows
-    ? '<table class="m-table"><thead><tr><th>월</th><th>결과</th></tr></thead><tbody>' + mRows +
+    ? '<table class="m-table"><tbody>' + mRows +
       '<tr class="sum"><td>합계</td>' +
       '<td class="' + (net >= 0 ? "pos" : "neg") + '">' + (net >= 0 ? "+" : "−") + won(Math.abs(net)) + '</td></tr>' +
       '</tbody></table>'
