@@ -147,12 +147,19 @@ function parseTime(s) {
   return new Date(+m[1], +m[2] - 1, +m[3], h, +m[6], +(m[7] || 0));
 }
 
-/* 가맹점 칸이 비어 있으면 문자 원문에서 추출 ("10/20 17:28 쿠팡") */
+/* 가맹점은 문자 원문에서 직접 추출 (시트 가맹점 칸보다 정확함)
+   삼성: "10/20 17:28 쿠팡" / KB: "12/19 13:03" 다음 줄이 가맹점 */
 function merchantFromRaw(raw) {
-  const lines = String(raw || "").split("\n");
+  const lines = String(raw || "").split("\n").map(s => s.trim()).filter(Boolean);
   for (const ln of lines) {
-    const m = ln.trim().match(/^\d{2}\/\d{2}\s+\d{2}:\d{2}\s+(.+)$/);
+    const m = ln.match(/^\d{2}\/\d{2}\s+\d{2}:\d{2}\s+(.+)$/);
     if (m) return m[1].trim();
+  }
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (/^\d{2}\/\d{2}\s+\d{2}:\d{2}$/.test(lines[i])) {
+      const cand = lines[i + 1];
+      if (cand && !/누적/.test(cand)) return cand;
+    }
   }
   return "";
 }
@@ -160,7 +167,7 @@ function merchantFromRaw(raw) {
 function normalize(r) {
   const raw = r["원문"] || "";
   const merchantCol = (r["가맹점"] || "").trim();
-  const merchant = merchantCol || merchantFromRaw(raw) || "(가맹점 없음)";
+  const merchant = merchantFromRaw(raw) || merchantCol || "(가맹점 없음)";
   const amount = parseInt(String(r["금액"] ?? "").replace(/[^0-9]/g, ""), 10) || 0;
   const status = (r["상태"] || "").trim();       // 승인 / 취소 / 기타
   const dt = parseTime(r["시간"]);
